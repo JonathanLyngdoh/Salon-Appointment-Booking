@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="g"><stop stop-color="#3b2d1b"/><stop offset="1" stop-color="#101010"/></radialGradient>
+    <pattern id="p" width="140" height="140" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d="M0 0h70v140H0z" fill="#fff" opacity=".012"/>
+      <circle cx="35" cy="70" r="22" fill="none" stroke="#d9b46a" opacity=".05"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#g)"/>
+  <rect width="1600" height="1000" fill="url(#p)"/>
+</svg>

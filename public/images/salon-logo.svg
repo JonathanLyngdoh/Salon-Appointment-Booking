@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Kynspal Striver Salon">
+  <rect width="128" height="128" rx="28" fill="#111"/>
+  <path d="M34 34 87 94M94 34 41 94" fill="none" stroke="#d9b46a" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="30" cy="28" r="12" fill="none" stroke="#f7f3eb" stroke-width="7"/>
+  <circle cx="98" cy="28" r="12" fill="none" stroke="#f7f3eb" stroke-width="7"/>
+</svg>

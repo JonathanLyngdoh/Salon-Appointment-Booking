@@ -1,0 +1,11 @@
+input[type="date"]{
+  color-scheme:light;
+  color:#211d16;
+  background:#f5f1e8;
+  border-color:#d6aa5a;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator{
+  opacity:.85;
+  cursor:pointer;
+}

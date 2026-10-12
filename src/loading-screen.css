@@ -1,0 +1,13 @@
+.loading-screen{min-height:100svh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 44%,#282116 0,#121110 44%,#0b0b0b 100%);color:#f4efe5}
+.loading-card{position:relative;width:min(340px,100%);min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:34px 28px;border:1px solid #d6ad622b;border-radius:20px;background:linear-gradient(145deg,#1a1916eF,#11100fed);box-shadow:0 24px 80px #0008,inset 0 1px #ffffff0c}
+.loading-icon-wrap{width:82px;height:82px;display:grid;place-items:center;border:1px solid #d3aa6038;border-radius:50%;background:radial-gradient(circle,#d1a34a1a,#17140e 72%);color:#e1bb70;box-shadow:0 0 36px #d5a64d1c}
+.loading-scissors{animation:salon-scissors-spin 1.8s cubic-bezier(.5,.05,.5,.95) infinite;transform-origin:center}
+.loading-orbit{position:absolute;top:68px;width:93px;height:93px;border:1px solid transparent;border-top-color:#e1bb7080;border-radius:50%;animation:salon-orbit 2.6s linear infinite}
+.loading-orbit:after{content:'';position:absolute;width:5px;height:5px;top:10px;left:11px;border-radius:50%;background:#f0cd82;box-shadow:0 0 10px #e1bb70}
+.loading-card p{margin:0;color:#d5cfc3;font-size:14px;font-weight:600;letter-spacing:.035em;text-align:center}
+.loading-progress{width:132px;height:2px;overflow:hidden;border-radius:4px;background:#ffffff16}
+.loading-progress i{display:block;width:42%;height:100%;border-radius:4px;background:linear-gradient(90deg,#9b712e,#f0ce83,#9b712e);animation:salon-loading-progress 1.5s ease-in-out infinite}
+@keyframes salon-scissors-spin{to{transform:rotate(360deg)}}
+@keyframes salon-orbit{to{transform:rotate(360deg)}}
+@keyframes salon-loading-progress{0%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
+@media(prefers-reduced-motion:reduce){.loading-scissors,.loading-orbit,.loading-progress i{animation:none}}

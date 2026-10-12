@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+    function ownBooking(data) { return signedIn() && data.customerUid == request.auth.uid; }
+    function minuteOfDay(time) { return int(time[0:2]) * 60 + int(time[3:5]); }
+    function paddedMinute(minute) {
+      return (minute < 10 ? '000' : minute < 100 ? '00' : minute < 1000 ? '0' : '') + string(minute);
+    }
+    function lockKey(date, minute) { return date + '_' + paddedMinute(minute); }
+    // This ties a new booking to its first lock and rejects duplicate lock keys.
+    // Firestore Rules cannot iterate the whole lockKeys list to prove every
+    // minute lock exists or evaluate the complete operating-hours/block model.
+    function validNewBooking(data) {
+      return data.keys().hasOnly([
+          'id', 'bookingId', 'customerName', 'phone', 'serviceId', 'serviceName',
+          'price', 'duration', 'date', 'time', 'notes', 'paymentMethod',
+          'paymentStatus', 'upiReference', 'bookingStatus', 'createdAt',
+          'updatedAt', 'customerUid', 'lockKeys'
+        ])
+        && ownBooking(data)
+        && data.id is string && data.id.size() > 0
+        && data.bookingId is string && data.bookingId.size() > 0
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 15
+        && data.date is string && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.time is string && data.time.matches('^([01]\\d|2[0-3]):[0-5]\\d$')
+        && data.serviceId is string && data.serviceName is string
+        && data.price is number && data.price >= 0
+        && data.duration is int && data.duration > 0 && data.duration <= 480
+        && exists(/databases/$(database)/documents/services/$(data.serviceId))
+        && get(/databases/$(database)/documents/services/$(data.serviceId)).data.active == true
+        && get(/databases/$(database)/documents/services/$(data.serviceId)).data.name == data.serviceName
+        && get(/databases/$(database)/documents/services/$(data.serviceId)).data.price == data.price
+        && get(/databases/$(database)/documents/services/$(data.serviceId)).data.duration == data.duration
+        && !exists(/databases/$(database)/documents/holidays/$(data.date))
+        && !exists(/databases/$(database)/documents/blockedDates/$(data.date))
+        && data.lockKeys is list && data.lockKeys.size() == data.duration
+        && data.lockKeys.toSet().size() == data.duration
+        && data.lockKeys[0] is string
+        && data.lockKeys[0] == lockKey(data.date, minuteOfDay(data.time))
+        && getAfter(/databases/$(database)/documents/slotLocks/$(data.lockKeys[0])).data.customerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/slotLocks/$(data.lockKeys[0])).data.bookingDocId == data.id
+        && getAfter(/databases/$(database)/documents/slotLocks/$(data.lockKeys[0])).data.date == data.date
+        && getAfter(/databases/$(database)/documents/slotLocks/$(data.lockKeys[0])).data.minute == minuteOfDay(data.time)
+        && data.paymentMethod in ['online', 'salon']
+        && data.paymentStatus == (data.paymentMethod == 'online' ? 'pending' : 'unpaid')
+        && data.bookingStatus == (data.paymentMethod == 'online' ? 'pending_verification' : 'confirmed');
+    }
+
+    match /settings/{id} { allow read: if signedIn(); allow write: if owner(); }
+    match /businessHours/{id} { allow read: if signedIn(); allow write: if owner(); }
+    match /services/{id} { allow read: if signedIn(); allow write: if owner(); }
+    match /holidays/{id} { allow read: if signedIn(); allow write: if owner(); }
+    match /blockedDates/{id} { allow read: if signedIn(); allow write: if owner(); }
+    match /blockedSlots/{id} { allow read: if signedIn(); allow write: if owner(); }
+
+    match /slotLocks/{id} {
+      allow get, list: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.date is string
+        && request.resource.data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && request.resource.data.minute is int
+        && request.resource.data.minute >= 0
+        && request.resource.data.minute < 1440
+        && id == lockKey(request.resource.data.date, request.resource.data.minute)
+        && request.resource.data.bookingDocId is string
+        && existsAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingDocId))
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingDocId)).data.customerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingDocId)).data.date == request.resource.data.date
+        && request.resource.data.minute >= minuteOfDay(getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingDocId)).data.time)
+        && request.resource.data.minute < minuteOfDay(getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingDocId)).data.time) + getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingDocId)).data.duration
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingDocId)).data.lockKeys.hasAny([id]);
+      allow delete: if owner() || (signedIn()
+        && resource.data.customerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingDocId)).data.customerUid == request.auth.uid
+        && (getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingDocId)).data.bookingStatus == 'cancelled'
+          || !getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingDocId)).data.lockKeys.hasAny([id])));
+      allow update: if false;
+    }
+
+    match /bookings/{id} {
+      allow create: if request.resource.data.id == id
+        && validNewBooking(request.resource.data);
+      allow get, list: if owner() || ownBooking(resource.data);
+      allow update: if owner() || (ownBooking(resource.data)
+        && request.resource.data.customerUid == resource.data.customerUid
+        && request.resource.data.paymentStatus == resource.data.paymentStatus
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'bookingStatus', 'date', 'time', 'updatedAt', 'lockKeys'
+        ])
+        && (
+          (request.resource.data.bookingStatus == 'cancelled'
+            && resource.data.bookingStatus in ['confirmed', 'pending_verification']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookingStatus', 'updatedAt']))
+          ||
+          (request.resource.data.bookingStatus == resource.data.bookingStatus
+            && resource.data.bookingStatus in ['confirmed', 'pending_verification']
+            && request.resource.data.date is string
+            && request.resource.data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+            && request.resource.data.time is string
+            && request.resource.data.time.matches('^([01]\\d|2[0-3]):[0-5]\\d$')
+            && request.resource.data.lockKeys is list
+            && request.resource.data.lockKeys.size() == resource.data.duration
+            && request.resource.data.lockKeys.toSet().size() == resource.data.duration
+            && request.resource.data.lockKeys[0] is string
+            && request.resource.data.lockKeys[0] == lockKey(request.resource.data.date, minuteOfDay(request.resource.data.time))
+            && getAfter(/databases/$(database)/documents/slotLocks/$(request.resource.data.lockKeys[0])).data.customerUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/slotLocks/$(request.resource.data.lockKeys[0])).data.bookingDocId == id
+            && getAfter(/databases/$(database)/documents/slotLocks/$(request.resource.data.lockKeys[0])).data.date == request.resource.data.date
+            && getAfter(/databases/$(database)/documents/slotLocks/$(request.resource.data.lockKeys[0])).data.minute == minuteOfDay(request.resource.data.time)
+            && (request.resource.data.date != resource.data.date
+              || request.resource.data.time != resource.data.time)
+            && request.resource.data.lockKeys != resource.data.lockKeys)
+        ));
+      allow delete: if owner();
+    }
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+    match /analytics/{id} { allow read, write: if owner(); }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

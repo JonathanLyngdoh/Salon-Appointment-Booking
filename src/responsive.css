@@ -1,0 +1,607 @@
+/* Responsive refinements for touch layouts and smaller screens. */
+.admin {
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.admin-main {
+  width: 100%;
+  min-width: 0;
+  max-width: 1200px;
+  padding: clamp(20px, 4vw, 50px);
+}
+
+.admin-head {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.admin-head > div {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.admin-head h1 {
+  overflow-wrap: anywhere;
+  font-size: clamp(28px, 5vw, 41px);
+}
+
+.admin .metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 10px;
+}
+
+.admin .metrics div {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 18px);
+}
+
+.admin .metrics b {
+  overflow-wrap: anywhere;
+  font-size: clamp(20px, 4vw, 25px);
+}
+
+.admin .search {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  min-height: 46px;
+  font-size: 16px;
+}
+
+.admin .table article,
+.admin .table article > * {
+  min-width: 0;
+}
+
+.admin .table article > *,
+.admin .table article small {
+  overflow-wrap: anywhere;
+}
+
+.admin .table.services article {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.admin .actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.admin button,
+.admin-main input,
+.admin-main select,
+.admin-main textarea {
+  max-width: 100%;
+}
+
+.admin .button,
+.admin aside button,
+.admin aside > a:not(.brand),
+.admin .actions button,
+.admin .table article > button,
+.admin .period-head button,
+.admin .period button {
+  min-height: 44px;
+}
+
+.admin .blockform > * {
+  min-width: 0;
+}
+
+.admin .settings,
+.admin .hours-form,
+.admin .hours-form fieldset {
+  width: 100%;
+  min-width: 0;
+}
+
+.admin .settings h2,
+.admin .settings > p {
+  grid-column: 1 / -1;
+}
+
+.admin .modal,
+.modal {
+  overflow-y: auto;
+  padding: 16px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+.admin .modal form {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 24px 18px;
+}
+
+.admin .modal input,
+.admin .modal textarea {
+  font-size: 16px;
+}
+
+.admin .taggroup {
+  min-width: 0;
+}
+
+.admin .tag {
+  overflow-wrap: anywhere;
+}
+
+.booking {
+  width: min(100%, 760px);
+  min-width: 0;
+  padding-right: clamp(16px, 5vw, 24px);
+  padding-left: clamp(16px, 5vw, 24px);
+}
+
+.booking form {
+  min-width: 0;
+}
+
+.booking input,
+.booking select,
+.booking textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  font-size: 16px;
+}
+
+.booking textarea {
+  min-height: 100px;
+}
+
+.booking-actions {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+.confirm-dialog {
+  width: min(100%, 460px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+@media (min-width: 701px) {
+  .admin {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .admin aside {
+    position: sticky;
+    top: 0;
+    width: 240px;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+  }
+
+  .admin-main {
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .admin {
+    display: block;
+  }
+
+  .admin aside {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+    height: auto;
+    padding: 8px;
+    background: #111;
+    border-bottom: 1px solid #ffffff20;
+  }
+
+  .admin aside .brand {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0;
+    padding: 7px 4px;
+    font-size: 16px;
+  }
+
+  .admin aside button,
+  .admin aside > a:not(.brand) {
+    min-width: 0;
+    min-height: 44px;
+    justify-content: center;
+    padding: 7px 4px;
+    overflow-wrap: anywhere;
+    text-align: center;
+    white-space: normal;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .admin aside > a:last-child {
+    margin: 0;
+  }
+
+  .admin-main {
+    padding: 22px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+
+  .admin-head {
+    margin-bottom: 20px;
+  }
+
+  .admin-head .button {
+    flex: none;
+    min-height: 44px;
+  }
+
+  .admin .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin .table {
+    gap: 10px;
+  }
+
+  .admin .table article,
+  .admin .table.services article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .admin .table article .actions {
+    margin-top: 0;
+  }
+
+  .admin .actions button,
+  .admin .table article > button {
+    flex: 1 1 100px;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .admin .blockform {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    width: 100%;
+  }
+
+  .admin .blockform select,
+  .admin .blockform input {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  .admin .blockform > button {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .admin .settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin .settings h2,
+  .admin .settings > p {
+    grid-column: auto;
+  }
+
+  .admin .period {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .admin .period label {
+    min-width: 0;
+  }
+
+  .admin .period button {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .admin .taggroup {
+    align-items: flex-start;
+  }
+
+  .admin .taggroup > b {
+    flex: 0 0 100%;
+  }
+
+  .admin .hours-form fieldset {
+    padding: 14px;
+  }
+
+  .admin .search {
+    max-width: none;
+  }
+
+  .admin .modal form {
+    width: min(100%, 500px);
+    padding: 24px 16px;
+  }
+
+  .hero {
+    min-height: min(70svh, 560px);
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+
+  .hero h1 {
+    font-size: clamp(38px, 10vw, 54px);
+  }
+
+  .info,
+  .section {
+    min-width: 0;
+  }
+
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .date-window {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 5px;
+  }
+
+  .date-nav {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0;
+  }
+
+  .date-nav::before {
+    font-size: 14px;
+  }
+
+  .date-window .date-nav:first-child::before {
+    content: '‹';
+  }
+
+  .date-window .date-nav:last-child::before {
+    content: '›';
+  }
+
+  .date-window .dates button {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .booking-actions {
+    position: sticky;
+    bottom: 0;
+  }
+
+  .booking-actions .button {
+    min-width: 0;
+    min-height: 48px;
+    flex: 1;
+  }
+
+  .payment-instructions {
+    padding: 12px;
+  }
+
+  .payment-instructions img {
+    max-width: min(220px, 70vw);
+  }
+
+  .appointment-card > div {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .appointment-card .button {
+    width: 100%;
+    min-height: 46px;
+  }
+}
+
+.hero .salon-name {
+  color: #e1b96e;
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(38px, 5.2vw, 58px);
+  letter-spacing: .01em;
+  line-height: 1.08;
+  margin: 0 0 22px;
+  text-shadow: 0 4px 20px #000;
+}
+
+.hero h1 {
+  font-size: clamp(30px, 3.6vw, 44px) !important;
+  line-height: 1.12;
+}
+
+@media (max-width: 700px) {
+  .hero .salon-name {
+    font-size: clamp(34px, 9vw, 48px);
+    margin-bottom: 20px;
+  }
+
+  .hero h1 {
+    font-size: clamp(27px, 6.5vw, 35px) !important;
+    line-height: 1.15;
+  }
+}
+
+@media (max-width: 380px) {
+  .admin aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin aside .brand {
+    grid-column: 1 / -1;
+  }
+
+  .admin .metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-head .button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .admin .blockform {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin .blockform > button {
+    grid-column: auto;
+  }
+
+  .hero-actions > .button {
+    width: 100%;
+  }
+}
+
+.hero h1.hero-slogan {
+  color: #e1b96e;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(21px, 2.8vw, 31px) !important;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: .015em;
+  line-height: 1.4;
+  margin: 0 0 30px;
+  text-shadow: 0 3px 16px #000;
+}
+
+@media (max-width: 700px) {
+  .hero h1.hero-slogan {
+    font-size: clamp(19px, 5vw, 26px) !important;
+    letter-spacing: .01em;
+    line-height: 1.45;
+    margin-bottom: 26px;
+  }
+}
+
+.admin-menu-toggle {
+  display: none;
+}
+
+.admin-nav-backdrop {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .admin-menu-toggle {
+    display: inline-flex;
+    width: 46px;
+    min-width: 46px;
+    height: 46px;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 46px;
+    border: 1px solid #ffffff30;
+    border-radius: 10px;
+    background: #171717;
+    color: #fff;
+  }
+
+  .admin aside {
+    position: fixed;
+    z-index: 21;
+    inset: 0 auto 0 0;
+    display: flex;
+    width: min(84vw, 320px);
+    height: 100vh;
+    height: 100dvh;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: #111;
+    border: 0;
+    box-shadow: none;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 180ms ease, visibility 180ms ease, box-shadow 180ms ease;
+  }
+
+  .admin aside.open {
+    transform: translateX(0);
+    visibility: visible;
+    box-shadow: 12px 0 40px #0008;
+  }
+
+  .admin aside .brand {
+    flex: 0 0 auto;
+    margin: 0 0 12px;
+    padding: 10px 4px;
+    font-size: 17px;
+  }
+
+  .admin aside button,
+  .admin aside > a:not(.brand) {
+    width: 100%;
+    min-height: 48px;
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    text-align: left;
+    white-space: normal;
+    font-size: 14px;
+  }
+
+  .admin aside > a:last-child {
+    margin-top: auto;
+  }
+
+  .admin-nav-backdrop {
+    position: fixed;
+    z-index: 20;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #0009;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin aside {
+    transition: none;
+  }
+}
+
+.admin-head .admin-export {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 36px;
+  align-self: flex-start;
+  margin-left: auto;
+  padding: 5px 8px;
+  gap: 5px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.admin-head .admin-export svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 380px) {
+  .admin-head .admin-export {
+    width: auto;
+    justify-content: center;
+  }
+}

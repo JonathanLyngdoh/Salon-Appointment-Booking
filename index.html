@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#b68a42" />
+    <script>
+      const isAdminPwa = window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/');
+      const appManifest = document.createElement('link');
+      appManifest.rel = 'manifest';
+      appManifest.href = isAdminPwa ? '/admin-manifest.webmanifest' : '/manifest.webmanifest';
+      document.head.appendChild(appManifest);
+    </script>
+    <link rel="apple-touch-icon" href="/icon-192.svg" />
+    <title>Kynspal Striver Salon</title>
+    <script type="module">
+      // Old releases registered a cache-first worker even on localhost. Clean it
+      // up before Vite's module entry loads so it cannot intercept HMR requests.
+      if (
+        import.meta.env.DEV &&
+        'serviceWorker' in navigator &&
+        /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)
+      ) {
+        Promise.all([
+          navigator.serviceWorker.getRegistrations().then((registrations) =>
+            Promise.all(registrations.map((registration) => registration.unregister())),
+          ),
+          window.caches?.keys().then((names) =>
+            Promise.all(
+              names
+                .filter((name) => name.startsWith('golden-chair-') || name.startsWith('kynspal-'))
+                .map((name) => window.caches.delete(name)),
+            ),
+          ),
+        ]).then(([registrations, cacheResults]) => {
+          const hadWorker = registrations.some(Boolean);
+          const hadCache = cacheResults?.some(Boolean) ?? false;
+          if ((hadWorker || hadCache) && !sessionStorage.getItem('kynspal-sw-cleaned')) {
+            sessionStorage.setItem('kynspal-sw-cleaned', '1');
+            window.location.reload();
+          }
+        });
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
