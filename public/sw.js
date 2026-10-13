@@ -1,4 +1,4 @@
-const CACHE='kynspal-v4';
+const CACHE='kynspal-v5';
 const SHELL=['/','/manifest.webmanifest','/admin-manifest.webmanifest','/icon-192.svg','/icon-512.svg','/admin-icon.svg','/images/salon-logo.svg','/images/salon-background.svg'];
 const IS_LOCAL_DEV=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(self.location.hostname);
 
@@ -27,10 +27,22 @@ self.addEventListener('fetch',event=>{
   if(IS_LOCAL_DEV){event.respondWith(fetch(event.request));return;}
   if(new URL(event.request.url).origin!==self.location.origin)return;
   if(event.request.mode==='navigate'){
-    event.respondWith(fetch(event.request).then(response=>{caches.open(CACHE).then(cache=>cache.put('/',response.clone()));return response}).catch(()=>caches.match('/')));
+    event.respondWith(fetch(event.request).then(async response=>{
+      if(response.ok){
+        try{const copy=response.clone();const cache=await caches.open(CACHE);await cache.put('/',copy)}catch{}
+      }
+      return response;
+    }).catch(()=>caches.match('/')));
     return;
   }
   if(new URL(event.request.url).pathname.startsWith('/assets/')||new URL(event.request.url).pathname.startsWith('/images/')){
-    event.respondWith(caches.match(event.request).then(response=>response||fetch(event.request).then(result=>{caches.open(CACHE).then(cache=>cache.put(event.request,result.clone()));return result})));
+    event.respondWith(caches.match(event.request).then(async cached=>{
+      if(cached)return cached;
+      const response=await fetch(event.request);
+      if(response.ok){
+        try{const copy=response.clone();const cache=await caches.open(CACHE);await cache.put(event.request,copy)}catch{}
+      }
+      return response;
+    }));
   }
 });

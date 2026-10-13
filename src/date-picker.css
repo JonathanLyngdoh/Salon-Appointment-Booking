@@ -1,11 +1,19 @@
 input[type="date"]{
-  color-scheme:light;
-  color:#211d16;
-  background:#f5f1e8;
-  border-color:#d6aa5a;
+  color-scheme:dark;
+  color:#f0ece4;
+  background:#303030;
+  border-color:#666;
+  min-height:48px;
+  padding:8px 12px;
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator{
-  opacity:.85;
+  width:28px;
+  height:28px;
+  padding:4px;
+  margin-left:8px;
+  border-radius:6px;
+  background-color:#484848;
+  opacity:1;
   cursor:pointer;
 }
