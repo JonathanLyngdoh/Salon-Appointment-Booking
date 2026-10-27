@@ -7,9 +7,10 @@ function timeAt(value) {
   return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
 }
 
-/** Generate salon-local appointment starts. The service duration alone must fit in a period. */
+/** Generate non-overlapping salon-local starts on the configured slot grid. */
 export function getAvailableSlots({ service, date, schedule, bookings = [], blockedSlots = [], reservedMinutes = [], today, currentTime, excludeId }) {
   if (!schedule?.enabled || !Number.isFinite(service?.duration) || service.duration <= 0 || !Number.isFinite(schedule.slotDurationMinutes) || schedule.slotDurationMinutes <= 0) return [];
+  const startInterval = Math.ceil(service.duration / schedule.slotDurationMinutes) * schedule.slotDurationMinutes;
 
   const dayBookings = bookings.filter(
     (booking) => booking.date === date && booking.bookingStatus !== 'cancelled' && (excludeId == null || booking.id !== excludeId),
@@ -28,7 +29,7 @@ export function getAvailableSlots({ service, date, schedule, bookings = [], bloc
     const slots = [];
     const periodStart = minutes(period.start);
     const periodEnd = minutes(period.end);
-    for (let start = periodStart; start + service.duration <= periodEnd; start += schedule.slotDurationMinutes) {
+    for (let start = periodStart; start + service.duration <= periodEnd; start += startInterval) {
       const end = start + service.duration;
       const startTime = timeAt(start);
       if (date === today && startTime <= currentTime) continue;

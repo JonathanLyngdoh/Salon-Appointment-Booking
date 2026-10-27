@@ -17,11 +17,9 @@ if (typeof window !== 'undefined') {
   });
 }
 
-const DISMISS_DAYS = 1;
-
 function isDismissed(key: string) {
   try {
-    return Number(localStorage.getItem(key) || 0) > Date.now();
+    return sessionStorage.getItem(key) === '1';
   } catch {
     return false;
   }
@@ -29,10 +27,7 @@ function isDismissed(key: string) {
 
 function rememberDismissal(key: string) {
   try {
-    localStorage.setItem(
-      key,
-      String(Date.now() + DISMISS_DAYS * 24 * 60 * 60 * 1000),
-    );
+    sessionStorage.setItem(key, '1');
   } catch {
     // The banner remains dismissible for this visit if browser storage is blocked.
   }
@@ -50,11 +45,10 @@ export default function InstallPrompt() {
   const [visible, setVisible] = useState(false);
   const [platform, setPlatform] = useState<'ios' | 'android' | 'other'>('other');
   const [deferredPrompt, setDeferredPrompt] = useState<DeferredInstallPrompt | null>(retainedInstallPrompt);
-  const [showInstallHelp, setShowInstallHelp] = useState(false);
   const adminInstall = window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/');
   const dismissalKey = adminInstall
-    ? 'kynspal-admin-install-prompt-dismissed-until-v1'
-    : 'kynspal-client-install-prompt-dismissed-until-v1';
+    ? 'kynspal-admin-install-prompt-dismissed-v2'
+    : 'kynspal-client-install-prompt-dismissed-v2';
 
   useEffect(() => {
     if (!import.meta.env.PROD) return;
@@ -71,9 +65,9 @@ export default function InstallPrompt() {
     const detectedPlatform = isIOS ? 'ios' : isAndroid ? 'android' : 'other';
     setPlatform(detectedPlatform);
 
-    // Show iPhone instructions and an Android fallback even if the browser
-    // does not expose its native install prompt event.
-    if (!isDismissed(dismissalKey) && (isIOS || isAndroid)) setVisible(true);
+    // iOS does not expose a programmatic install event; Android/desktop should
+    // only show the install action once the browser has supplied its native prompt.
+    if (!isDismissed(dismissalKey) && isIOS) setVisible(true);
 
     const handleInstallAvailable = () => {
       if (isDismissed(dismissalKey)) return;
@@ -107,10 +101,7 @@ export default function InstallPrompt() {
   };
 
   const install = async () => {
-    if (!deferredPrompt) {
-      setShowInstallHelp(true);
-      return;
-    }
+    if (!deferredPrompt) return;
 
     const prompt = deferredPrompt;
     setDeferredPrompt(null);
@@ -130,19 +121,17 @@ export default function InstallPrompt() {
   };
 
   return (
-    <aside className="install-prompt" role="region" aria-label={adminInstall ? 'Install KSS Admin' : `Install ${BRAND.name}`}>
+    <aside className="install-prompt" role="region" aria-label={adminInstall ? 'Install Kynspal Owner' : `Install ${BRAND.name}`}>
       <div className="install-prompt__icon" aria-hidden="true"><Download size={21}/></div>
       <div className="install-prompt__copy">
-        <strong>{platform === 'ios' ? 'Add to Home Screen' : adminInstall ? 'Install KSS Admin' : `Install ${BRAND.name}`}</strong>
+        <strong>{platform === 'ios' ? 'Add to Home Screen' : adminInstall ? 'Install Kynspal Owner' : `Install ${BRAND.name}`}</strong>
         <span>{platform === 'ios'
           ? 'Open this page in Safari, tap Share, then choose Add to Home Screen.'
           : platform === 'android' && deferredPrompt
             ? adminInstall ? 'Install the admin app for direct dashboard access.' : 'Add the salon app for quicker booking.'
-            : platform === 'android'
-              ? showInstallHelp ? 'In Chrome, open the three-dot menu and tap Install app. Other browsers may offer Add to Home screen.' : 'Add the salon app for quicker access.'
-              : ''}</span>
+            : ''}</span>
       </div>
-      {platform === 'android' && <button className="install-prompt__action" type="button" onClick={install}>
+      {platform !== 'ios' && deferredPrompt && <button className="install-prompt__action" type="button" onClick={install}>
         Install app
       </button>}
       <button className="install-prompt__close" type="button" onClick={dismiss} aria-label="Dismiss install message"><X size={19}/></button>

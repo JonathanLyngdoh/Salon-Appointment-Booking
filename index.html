@@ -10,8 +10,11 @@
       appManifest.rel = 'manifest';
       appManifest.href = isAdminPwa ? '/admin-manifest.webmanifest' : '/manifest.webmanifest';
       document.head.appendChild(appManifest);
+      const appleTouchIcon = document.createElement('link');
+      appleTouchIcon.rel = 'apple-touch-icon';
+      appleTouchIcon.href = isAdminPwa ? '/admin-icon.svg' : '/images/admin-icon.svg';
+      document.head.appendChild(appleTouchIcon);
     </script>
-    <link rel="apple-touch-icon" href="/icon-192.svg" />
     <title>Kynspal Striver Salon</title>
     <script type="module">
       // Old releases registered a cache-first worker even on localhost. Clean it

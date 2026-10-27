@@ -637,13 +637,15 @@
 .admin .booking-date-filter > small {
   margin-left: auto;
   padding-bottom: 9px;
-  color: #aaa;
-  font-size: 12px;
+  color: #e1ded7;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .admin .table:not(.services) article {
   gap: 9px;
   padding: 12px 14px;
+  grid-template-columns: minmax(150px, 1.1fr) minmax(140px, 1.2fr) auto auto auto;
 }
 
 .admin .table:not(.services) article small {
@@ -655,6 +657,31 @@
   padding: 5px 8px;
   font-size: 11px;
 }
+
+.admin .admin-appointment-time {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #e1b96e;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.admin .admin-main input[type="time"] {
+  min-height: 50px;
+  color: #fff;
+  color-scheme: dark;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.admin .admin-main input[type="time"]::-webkit-calendar-picker-indicator { opacity: 1; cursor: pointer; }
 
 @media (max-width: 700px) {
   .admin .booking-date-filter {
@@ -675,8 +702,34 @@
   }
 
   .admin .table:not(.services) article {
-    gap: 7px;
-    padding: 11px 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 5px;
+    padding: 10px 12px;
   }
+
+  .admin .table:not(.services) article > * {
+    min-width: 0;
+  }
+
+  .admin .table:not(.services) article > div:first-child,
+  .admin .table:not(.services) article > .badge,
+  .admin .table:not(.services) article > .actions {
+    grid-column: 1 / -1;
+  }
+
+  .admin .admin-appointment-time {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+    justify-self: end;
+    font-size: 14px;
+  }
+
+  .admin .table:not(.services) article > div:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
 }
 

@@ -28,6 +28,15 @@ test('does not generate an appointment that runs past a period close', () => {
   assert.equal(getAvailableSlots({ ...options, service: { duration: 90 } }).some((slot) => slot.start === '10:00'), false);
 });
 
+test('five-hour service fits only in a continuous five-hour period and overlaps correctly', () => {
+  const fiveHourSchedule = { enabled: true, slotDurationMinutes: 60, periods: [{ start: '09:00', end: '14:00' }, { start: '15:00', end: '18:00' }] };
+  const fiveHourOptions = { ...options, schedule: fiveHourSchedule, service: { duration: 300 } };
+  assert.deepEqual(getAvailableSlots(fiveHourOptions), [{ start: '09:00', end: '14:00' }]);
+  assert.deepEqual(getAvailableSlots({ ...fiveHourOptions, bookings: [{ id: 'other-day', date: '2026-10-13', time: '09:00', duration: 60, bookingStatus: 'confirmed' }] }), [{ start: '09:00', end: '14:00' }]);
+  assert.deepEqual(getAvailableSlots({ ...fiveHourOptions, bookings: [{ id: 'same-day', date: options.date, time: '11:00', duration: 60, bookingStatus: 'confirmed' }] }), []);
+  assert.deepEqual(getAvailableSlots({ ...fiveHourOptions, reservedMinutes: [13 * 60] }), []);
+});
+
 test('existing appointments block only overlapping service time', () => {
   const bookings = [{ id: 'booking-1', date: options.date, time: '09:00', duration: 60, bookingStatus: 'confirmed' }];
   assert.deepEqual(getAvailableSlots({ ...options, bookings }).map((slot) => slot.start), [

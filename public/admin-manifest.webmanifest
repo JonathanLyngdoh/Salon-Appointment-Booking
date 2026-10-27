@@ -1,1 +1,15 @@
-{"id":"/admin/","name":"KSS Admin","short_name":"KSS Admin","description":"Manage Kynspal Striver Salon appointments and settings.","start_url":"/admin/","scope":"/admin/","display":"standalone","background_color":"#111111","theme_color":"#b68a42","icons":[{"src":"/admin-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "id": "/admin/",
+  "name": "Kynspal Owner",
+  "short_name": "Kynspal Owner",
+  "description": "Manage Kynspal Striver Salon appointments and settings.",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#b68a42",
+  "icons": [
+    { "src": "/admin-icon.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/admin-icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

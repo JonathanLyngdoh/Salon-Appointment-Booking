@@ -11,6 +11,14 @@ test('booking creation reserves every occupied minute', () => {
   assert.equal(locks.at(-1), '2026-10-12_0599');
 });
 
+test('five-hour booking reserves 300 consecutive minutes', () => {
+  const locks = keys('09:00', 300);
+  assert.equal(locks.length, 300);
+  assert.equal(locks[0], '2026-10-12_0540');
+  assert.equal(locks.at(-1), '2026-10-12_0839');
+  assert.equal(new Set(locks).size, 300);
+});
+
 test('overlapping appointments share lock keys while adjacent appointments do not', () => {
   const first = new Set(keys('09:00'));
   const overlapping = keys('09:30');

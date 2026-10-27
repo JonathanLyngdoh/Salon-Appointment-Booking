@@ -1,5 +1,5 @@
-const CACHE='kynspal-v5';
-const SHELL=['/','/manifest.webmanifest','/admin-manifest.webmanifest','/icon-192.svg','/icon-512.svg','/admin-icon.svg','/images/salon-logo.svg','/images/salon-background.svg'];
+const CACHE='kynspal-v8';
+const SHELL=['/','/manifest.webmanifest','/admin-manifest.webmanifest','/icon-192.svg','/icon-512.svg','/admin-icon.svg','/images/admin-icon.svg','/images/salon-logo.svg','/images/salon-background.svg'];
 const IS_LOCAL_DEV=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(self.location.hostname);
 
 self.addEventListener('install',event=>{

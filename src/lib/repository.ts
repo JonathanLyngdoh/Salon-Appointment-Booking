@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, onSnapshot, query, runTransaction, setDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, onSnapshot, query, runTransaction, setDoc, where, writeBatch } from 'firebase/firestore';
 import type { Booking, BusinessHours, Service, Settings, Status } from './types';
 import { defaults, defaultBusinessHours, seedServices } from './data';
 import { db, firebaseConfigured, firebaseConfigIncomplete } from './firebase';
@@ -101,7 +101,7 @@ export async function initializeData(uid?:string,isOwner=false){
   activeUid=uid;ownerMode=isOwner;
   const [settingsDoc,servicesSnap,,bookingSnap]=await Promise.all([
     startupRead('settings/salon',()=>getDoc(doc(firestore,'settings','salon'))),
-    startupRead('services collection',()=>getDocs(collection(firestore,'services'))),
+    startupRead('services collection',()=>getDocsFromServer(collection(firestore,'services'))),
     startupRead('availability collections',()=>watchAvailability(uid,firestore)),
     startupRead(isOwner?'bookings collection (active admin)':'bookings where customerUid equals signed-in user',()=>getDocs(isOwner?collection(firestore,'bookings'):query(collection(firestore,'bookings'),where('customerUid','==',uid)))),
   ]);
@@ -114,7 +114,37 @@ export async function initializeData(uid?:string,isOwner=false){
 
 async function writeSettings(value:Settings){if(firebaseConfigured&&db){if(!ownerMode)throw new Error('Owner sign-in is required to change salon settings.');await setDoc(doc(db,'settings','salon'),value,{merge:true})}else writeLocal('gc-settings',value);settingsState=value}
 async function writeHours(value:BusinessHours){if(firebaseConfigured&&db){if(!ownerMode)throw new Error('Owner sign-in is required to change business hours.');await setDoc(doc(db,'businessHours','week'),value)}else writeLocal('gc-business-hours',value);hoursState=value}
-async function writeServices(value:Service[]){const firestore=db;if(firebaseConfigured&&firestore){if(!ownerMode)throw new Error('Owner sign-in is required to edit services.');const batch=writeBatch(firestore);const ids=new Set(value.map(item=>item.id));servicesState.filter(item=>!ids.has(item.id)).forEach(item=>batch.delete(doc(firestore,'services',item.id)));value.forEach(item=>batch.set(doc(firestore,'services',item.id),item));await batch.commit()}else writeLocal('gc-services',value);servicesState=value}
+async function saveService(service:Service):Promise<{projectId?:string;databaseId?:string;documentId:string}>{
+  const firestore=db;
+  let projectId:string|undefined;
+  let databaseId:string|undefined;
+  if(firebaseConfigured&&firestore){
+    if(!ownerMode)throw new Error('Owner sign-in is required to edit services.');
+    const reference=doc(firestore,'services',service.id);
+    await setDoc(reference,service);
+    const saved=await getDocFromServer(reference);
+    if(!saved.exists())throw new Error(`Firestore did not return services/${service.id} after saving. Check the app's Firebase project and database, then try again.`);
+    const actual=saved.data() as Service;
+    if(actual.name!==service.name||actual.price!==service.price||actual.duration!==service.duration||actual.description!==service.description||actual.active!==service.active)
+      throw new Error(`Firestore returned different values for services/${service.id}. The service was not confirmed; check for another admin editing it.`);
+    projectId=firestore.app.options.projectId;
+    databaseId='(default)';
+  }else writeLocal('gc-services',[...servicesState.filter(item=>item.id!==service.id),service]);
+  servicesState=[...servicesState.filter(item=>item.id!==service.id),service];
+  window.dispatchEvent(new Event('app-data-changed'));
+  return {projectId,databaseId,documentId:service.id};
+}
+async function removeService(id:string):Promise<void>{
+  const firestore=db;
+  if(firebaseConfigured&&firestore){
+    if(!ownerMode)throw new Error('Owner sign-in is required to edit services.');
+    const reference=doc(firestore,'services',id);
+    await deleteDoc(reference);
+    if((await getDocFromServer(reference)).exists())throw new Error(`Firestore still contains services/${id}; the removal was not confirmed.`);
+  }else writeLocal('gc-services',servicesState.filter(item=>item.id!==id));
+  servicesState=servicesState.filter(item=>item.id!==id);
+  window.dispatchEvent(new Event('app-data-changed'));
+}
 
 /** Adds only missing built-in service documents. Existing service data is never replaced. */
 export async function initializeDefaultServices():Promise<number>{
@@ -131,13 +161,24 @@ export async function initializeDefaultServices():Promise<number>{
     });
     createdIds=missing.map(index=>seedServices[index].id);
   });
-  const servicesSnap=await getDocs(collection(firestore,'services'));
+  const servicesSnap=await getDocsFromServer(collection(firestore,'services'));
   servicesState=servicesSnap.docs.map(item=>({id:item.id,...item.data()} as Service));
   window.dispatchEvent(new CustomEvent('app-data-changed'));
   return createdIds.length;
 }
 
 /** Owner-only live feed; Firestore rules remain the authority for access. */
+export function subscribeServices(onChange:()=>void):()=>void{
+  if(!firebaseConfigured||!db)return ()=>{};
+  return onSnapshot(collection(db,'services'),snapshot=>{
+    // A cached collection snapshot can lag behind a successful server write.
+    // Keep the last confirmed list until Firestore sends its current snapshot.
+    if(snapshot.metadata.fromCache)return;
+    servicesState=snapshot.docs.map(item=>({id:item.id,...item.data()} as Service));
+    onChange();
+  },error=>fail(error));
+}
+
 export function subscribeAdminBookings(onChange:()=>void):()=>void{
   if(!firebaseConfigured||!db||!ownerMode) return ()=>{};
   return onSnapshot(collection(db,'bookings'),snapshot=>{
@@ -207,7 +248,7 @@ export async function clearStaleLocks(date:string):Promise<number>{
 
 async function createBooking(value:Booking){
   const firestore=db;if(!firebaseConfigured||!firestore){const next=[...bookingsState,value];setBookings(next);return value}
-  if(!activeUid||ownerMode)throw new Error('A customer session is required to create a booking.');
+  if(!activeUid)throw new Error('Your sign-in session is not ready. Refresh the page and try again.');
   const ref=doc(collection(firestore,'bookings'));let saved:Booking|undefined;
   await runTransaction(firestore,async transaction=>{
     const serviceRef=doc(firestore,'services',value.serviceId);const serviceSnap=await transaction.get(serviceRef);
@@ -271,4 +312,4 @@ async function updateBooking(id:string,status:Status,paymentStatus?:Booking['pay
   bookingsState=bookingsState.map(item=>item.id===id?{...item,bookingStatus:status,paymentStatus:paymentStatus||item.paymentStatus,updatedAt:new Date().toISOString()}:item);if(status==='cancelled')await reloadLocks(date);
 }
 
-export const store={settings:()=>settingsState,saveSettings:(value:Settings)=>safe(()=>writeSettings(value)),businessHours:()=>hoursState,saveBusinessHours:(value:BusinessHours)=>safe(()=>writeHours(value)),services:()=>servicesState,saveServices:(value:Service[])=>safe(()=>writeServices(value)),bookings:()=>bookingsState,createBooking,cancelBooking:cancelCustomerBooking,rescheduleBooking:rescheduleCustomerBooking,updateBooking,dates:(key:string)=>lists[key]||[],lockedMinutes:(date:string,excludeBookingId?:string)=>[...(locksByDate.get(date)||new Map()).entries()].filter(([,bookingId])=>!excludeBookingId||bookingId!==excludeBookingId).map(([minute])=>minute),saveDates:(key:string,value:string[])=>safe(()=>writeDates(key,value)),mode:()=>firebaseConfigured?'firebase':'demo',isOwner:()=>ownerMode};
+export const store={settings:()=>settingsState,saveSettings:(value:Settings)=>safe(()=>writeSettings(value)),businessHours:()=>hoursState,saveBusinessHours:(value:BusinessHours)=>safe(()=>writeHours(value)),services:()=>servicesState,saveService,removeService,bookings:()=>bookingsState,createBooking,cancelBooking:cancelCustomerBooking,rescheduleBooking:rescheduleCustomerBooking,updateBooking,dates:(key:string)=>lists[key]||[],lockedMinutes:(date:string,excludeBookingId?:string)=>[...(locksByDate.get(date)||new Map()).entries()].filter(([,bookingId])=>!excludeBookingId||bookingId!==excludeBookingId).map(([minute])=>minute),saveDates:(key:string,value:string[])=>safe(()=>writeDates(key,value)),mode:()=>firebaseConfigured?'firebase':'demo',isOwner:()=>ownerMode};
