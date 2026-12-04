@@ -90,14 +90,30 @@ async function createBookingLikeApp(db, uid, id, overrides = {}) {
   return { booking, keys };
 }
 
-async function rescheduleLikeApp(db, uid, id, newDate, newTime) {
+// Writes the booking and only its first lock, bypassing the app's client-side
+// service checks so the Firestore rules themselves are exercised.
+async function writeBookingWithFirstLock(db, uid, id, overrides = {}) {
+  const booking = bookingData(uid, id, overrides);
+  const firstKey = booking.lockKeys[0];
+  await runTransaction(db, async transaction => {
+    transaction.set(doc(db, 'bookings', id), booking);
+    transaction.set(doc(db, 'slotLocks', firstKey), {
+      date: booking.date,
+      minute: Number(firstKey.slice(-4)),
+      customerUid: uid,
+      bookingDocId: id,
+    });
+  });
+}
+
+async function rescheduleLikeApp(db, uid, id, newDate, newTime, { skipServiceCheck = false } = {}) {
   const bookingRef = doc(db, 'bookings', id);
   await runTransaction(db, async transaction => {
     const snapshot = await transaction.get(bookingRef);
     if (!snapshot.exists() || snapshot.data().customerUid !== uid) throw new Error('Booking not found.');
     const existing = snapshot.data();
     const serviceSnapshot = await transaction.get(doc(db, 'services', existing.serviceId));
-    if (!serviceSnapshot.exists() || serviceSnapshot.data().active !== true) throw new Error('Service unavailable.');
+    if (!skipServiceCheck && (!serviceSnapshot.exists() || serviceSnapshot.data().active !== true)) throw new Error('Service unavailable.');
     const oldKeys = existing.lockKeys || [];
     const newKeys = getSlotLockKeys(newDate, newTime, existing.duration);
     const change = diffSlotLockKeys(oldKeys, newKeys);
@@ -231,6 +247,17 @@ test('reschedule transaction changes only the owner booking and its locks', asyn
   assert.equal(updated.lockKeys.length, service.duration);
 });
 
+test('customer cannot reschedule onto a blocked date or an inactive service', async () => {
+  const db = testEnv.authenticatedContext('customer-a').firestore();
+  await createBookingLikeApp(db, 'customer-a', 'booking-a');
+  await assertFails(rescheduleLikeApp(db, 'customer-a', 'booking-a', '2030-01-08', '09:00'));
+
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'services', service.id), { ...service, active: false });
+  });
+  await assertFails(rescheduleLikeApp(db, 'customer-a', 'booking-a', date, '09:15', { skipServiceCheck: true }));
+});
+
 test('customer cannot change payment verification, service, duration, or price', async () => {
   await testEnv.withSecurityRulesDisabled(async context => {
     await createBookingLikeApp(context.firestore(), 'customer-a', 'booking-a', { paymentMethod: 'online' });
@@ -280,9 +307,9 @@ test('only the exact active admin UID can perform admin operations and verify pa
 
 test('missing or inactive services, blocked dates, and invalid booking updates are denied', async () => {
   const db = testEnv.authenticatedContext('customer-a').firestore();
-  await assertFails(createBookingLikeApp(db, 'customer-a', 'missing-service', { serviceId: 'missing' }));
-  await assertFails(createBookingLikeApp(db, 'customer-a', 'inactive-service', { serviceId: 'inactive', serviceName: service.name }));
-  await assertFails(createBookingLikeApp(db, 'customer-a', 'blocked-booking', { date: '2030-01-08' }));
+  await assertFails(writeBookingWithFirstLock(db, 'customer-a', 'missing-service', { serviceId: 'missing' }));
+  await assertFails(writeBookingWithFirstLock(db, 'customer-a', 'inactive-service', { serviceId: 'inactive', serviceName: service.name }));
+  await assertFails(writeBookingWithFirstLock(db, 'customer-a', 'blocked-booking', { date: '2030-01-08' }));
   await assertFails(setDoc(doc(db, 'services', 'new-service'), { ...service, id: 'new-service' }));
 });
 

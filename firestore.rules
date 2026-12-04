@@ -106,6 +106,10 @@ service cloud.firestore {
             && request.resource.data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
             && request.resource.data.time is string
             && request.resource.data.time.matches('^([01]\\d|2[0-3]):[0-5]\\d$')
+            && !exists(/databases/$(database)/documents/holidays/$(request.resource.data.date))
+            && !exists(/databases/$(database)/documents/blockedDates/$(request.resource.data.date))
+            && exists(/databases/$(database)/documents/services/$(resource.data.serviceId))
+            && get(/databases/$(database)/documents/services/$(resource.data.serviceId)).data.active == true
             && request.resource.data.lockKeys is list
             && request.resource.data.lockKeys.size() == resource.data.duration
             && request.resource.data.lockKeys.toSet().size() == resource.data.duration

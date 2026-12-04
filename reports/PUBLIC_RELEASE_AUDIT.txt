@@ -1,0 +1,405 @@
+PUBLIC RELEASE AUDIT
+Repository: JonathanLyngdoh/Salon-Appointment-Booking
+Local path: C:\Users\NEAU\projects\salon
+Audit date: 2026-12-04
+
+1. EXECUTIVE SUMMARY
+--------------------
+The repository is a React, TypeScript, Firebase, and Vite salon appointment
+booking PWA. The project was reviewed, built, tested, documented, and prepared
+for public release. No production Firebase deployment, live-data migration, or
+credential rotation was performed.
+
+Release-readiness result: READY FOR PUBLIC SOURCE REVIEW, with documented
+security limitations and follow-up actions. It is not claimed to be production
+hardened.
+
+Key results:
+- Unit tests: 12/12 pass.
+- Firestore rules tests: 12/12 pass with a local JDK 21 emulator run.
+- Production build: passes. Vite warns that the main JS chunk is 867.87 kB.
+- Secret scan: no API keys, private keys, service accounts, tokens, or tracked
+  .env file found in the working tree or the available Git history.
+- Firestore rules were strengthened for customer reschedules. The known
+  incomplete-minute-lock limitation remains and is documented.
+- Repository description and topics were set through the GitHub API.
+- No LICENSE file exists. A license decision is still required from the owner.
+
+2. REPOSITORY IDENTITY AND RELEASE METADATA
+-------------------------------------------
+Full name: JonathanLyngdoh/Salon-Appointment-Booking
+Visibility: public
+Default branch: main
+Original HEAD at audit start: f60ba25 ("27th october latest update")
+Remote: https://github.com/JonathanLyngdoh/Salon-Appointment-Booking.git
+GitHub license field: none
+Description set to:
+  Mobile-first salon appointment booking PWA built with React, TypeScript,
+  Firebase and Vite.
+Topics set to:
+  salon-booking, appointment-booking, pwa, react, typescript, firebase, vite,
+  firestore, booking-system
+
+Metadata verification: GitHub API returned the exact description and the nine
+topics above. No repository visibility change was made.
+
+3. SCOPE AND METHOD
+-------------------
+Reviewed:
+- Full tracked source tree and configuration.
+- Git status, remotes, branches, and available commit history.
+- README, package manifest, lockfile, TypeScript and Vite configuration.
+- Firebase Hosting, Firestore, Storage, rules, indexes, and emulator config.
+- Authentication, repository/data access, booking, availability, admin, PWA,
+  service-worker, and install-prompt code.
+- Unit tests and Firestore emulator rules tests.
+- Public image assets, including a programmatic QR and metadata inspection.
+
+Not performed:
+- No production Firebase project was queried or changed.
+- No Firebase Hosting, rules, indexes, or Storage deployment.
+- No browser-based visual UI or screenshot verification.
+- No image content inspection beyond dimensions, hashes, QR decoding, and EXIF.
+- No license was added.
+
+4. GIT STATUS, HISTORY, AND REMOTES
+-----------------------------------
+At audit start the working tree was clean at f60ba25, matching origin/main.
+History visible from the clone:
+  f60ba25 27th october latest update
+  80c3801 format displayed dates only as dd-mm-yyyy and a few other changes
+  e2988b0 Prepare salon booking PWA for GitHub
+
+No history rewrite, force push, branch deletion, or remote branch change was
+performed. The release changes are made as a normal commit on main.
+
+5. PROJECT STRUCTURE AND STACK
+------------------------------
+Runtime stack:
+- React 19.2.8
+- TypeScript 5.9.3
+- Vite 6.4.3
+- React Router DOM 7.18.7
+- Firebase 11.10.0 (Authentication and Firestore)
+- React Hook Form 7.82.0 with Zod 3.25.76
+- lucide-react 0.468.0
+- Hand-written service worker and web app manifests
+
+Important paths:
+- src/main.tsx: customer routes, booking flow, settings, app shell.
+- src/AdminPanel.tsx: owner dashboard.
+- src/lib/repository.ts: Firebase/local data access and booking operations.
+- src/lib/auth.ts: anonymous customer and owner authentication.
+- src/lib/firebase.ts: environment-driven Firebase initialization.
+- src/lib/availability.mjs: slot generation.
+- src/lib/slot-locks.mjs: per-minute lock key helpers.
+- firestore.rules: Firestore authorization and integrity rules.
+- public/sw.js and public/*manifest.webmanifest: PWA behavior.
+- tests/: unit and Firestore rules tests.
+
+6. DEPENDENCY INSTALLATION AND AUDIT
+------------------------------------
+npm install completed. npm 12.0.2 reported that four install scripts were
+blocked by its allowScripts policy. The build and tests still completed; this
+policy should be reviewed if native optional packages are needed later.
+
+Dependency cleanup:
+- Removed unused direct dependency @tanstack/react-query.
+- Removed unused direct dev dependency vite-plugin-pwa.
+- Updated react-router-dom from 7.18.1 in the lockfile to 7.18.7.
+- Regenerated package-lock.json.
+
+npm audit before cleanup: 45 advisories (1 low, 20 moderate, 22 high,
+2 critical).
+npm audit after cleanup: 39 advisories (18 moderate, 19 high, 2 critical).
+npm audit --omit=dev after cleanup: 6 advisories (5 high, 1 critical).
+
+The remaining production-path advisories include @grpc/grpc-js through the
+Firebase dependency tree, websocket-driver, and Zod below 4.6.6. npm audit
+offers only breaking major changes for some items. No forced or breaking
+upgrade was applied. These advisories should be reviewed before production use.
+
+7. BUILD AND TEST RESULTS
+-------------------------
+Commands run from the repository root on Windows with Node v22.23.5.
+
+npm test:
+- 12 tests, 12 pass, 0 fail.
+- Covers availability and slot-lock logic.
+
+npm run build:
+- TypeScript build and Vite production build succeeded.
+- Output: dist/index.html 1.10 kB, CSS 27.83 kB, JS 867.87 kB (232.53 kB
+  gzip).
+- Vite warning: the main JS chunk is larger than 500 kB. Code splitting is a
+  recommended future improvement.
+
+npm run test:rules:
+- The first attempt failed because Java was not installed.
+- A temporary Temurin JRE 21 was downloaded under the user's temp directory and
+  added to PATH for this run only. No system-wide Java installation was made.
+- First emulator run: 10/11 pass. One test failed because the test helper
+  rejected the missing/inactive service before Firestore rules were exercised.
+- The test was corrected to bypass the helper's client-side service check and
+  write the booking plus first lock directly, so the rules themselves are
+  tested.
+- A reschedule test was added for blocked dates and inactive services.
+- Final emulator run: 12 tests, 12 pass, 0 fail.
+- The test named "known limitation: rules allow a booking with only its first
+  minute lock written" passes and intentionally documents the limitation.
+
+8. SECRET AND CREDENTIAL SCAN
+-----------------------------
+Scanned the working tree and all commits reachable from the clone for:
+- Google/Firebase API keys (AIza...)
+- PEM/OpenSSH private keys
+- service_account and private_key markers
+- client_secret
+- Stripe live/test secret keys
+- GitHub personal access tokens (ghp_...)
+- Slack tokens
+- firebase-adminsdk identifiers
+
+Results: zero matches in the working tree and zero matches in the available
+history. No .env file is present or tracked. The only environment file is
+.env.example, which contains empty VITE_FIREBASE_* placeholders. .gitignore
+covers .env, .env.* except .env.example, node_modules, dist, coverage, Firebase
+debug/emulator files, and editor/OS files.
+
+The local Git credential helper contains a working GitHub credential. It was
+used only for the approved GitHub metadata update and will be used for the
+approved push. No credential value is recorded in this report or in project
+files.
+
+9. FIREBASE CONFIGURATION REVIEW
+--------------------------------
+.firebaserc points to project ID kynspal-striver-salon. A Firebase project ID
+is an identifier, not a secret.
+
+firebase.json now configures:
+- Hosting from dist with SPA rewrite to /index.html.
+- Firestore rules: firestore.rules.
+- Firestore indexes: firestore.indexes.json.
+- Storage rules: storage.rules (added during this audit).
+- Firestore emulator on port 8080 with the emulator UI disabled.
+
+firestore.indexes.json contains no composite indexes. Current queries did not
+require one during review; add indexes only if Firestore reports a required
+index at runtime.
+
+storage.rules denies all reads and writes. The app does not use Firebase
+Storage. Adding the storage configuration closes a deployment gap so the
+deny-all rules can be deployed if Storage is enabled.
+
+No live Firebase configuration was read or changed.
+
+10. FIRESTORE SECURITY RULES REVIEW
+-----------------------------------
+Verified controls:
+- Unauthenticated access is denied by the catch-all rule.
+- Customers can read salon settings, business hours, services, holidays,
+  blocked dates, and blocked slots only when signed in.
+- Customers can read only their own booking documents.
+- Owners are identified by an existing admins/{uid} document with active=true.
+- Only owners can write salon configuration, services, calendar closures,
+  analytics, or admin records.
+- Customers cannot verify their own payment, change service/price/duration, or
+  cancel another customer's booking.
+- Booking creation validates the service document, active state, name, price,
+  duration, input formats, payment state, holidays, blocked dates, and the
+  first minute lock.
+- Slot locks cannot be updated, and deletes are restricted to the owner or the
+  owning customer after cancellation/removal from the booking's lock list.
+- New rules additions reject customer reschedules onto holidays, blocked dates,
+  missing services, or inactive services.
+
+Known limitations:
+- Rules cannot iterate the full lockKeys list. They validate only the first
+  lock key for a booking. A modified client can create a booking while writing
+  only the first minute lock. The shipped client writes every lock, and the
+  emulator test documents this residual risk.
+- Rules do not prove that every requested minute is inside business hours or
+  outside blocked time ranges. The client enforces this; a modified client is
+  not prevented by the rules.
+- Rules do not independently reject every past date/time. The client hides past
+  slots based on Asia/Kolkata time.
+- There is no App Check, CAPTCHA, or per-user booking rate limit.
+- maxBookingsPerPhone is stored and editable but is not enforced.
+
+Recommended fix for the lock-completeness issue: move booking creation and
+lock validation to a trusted server path (Cloud Function/Admin SDK) or adopt a
+single-document lock schema whose full range can be validated atomically. This
+was not implemented because it is a design change, not a safe rules-only patch,
+and no Firebase deployment was approved.
+
+11. AUTHENTICATION AND AUTHORIZATION REVIEW
+-------------------------------------------
+- Customers use Firebase Anonymous Authentication.
+- Owner sign-in uses Firebase Email/Password and then checks admins/{uid} with
+  active=true. Inactive or missing admins are signed out.
+- The owner dashboard is gated in the client, and Firestore rules independently
+  enforce owner access. Client-side gating is not the security boundary.
+- There is no public owner-registration route.
+- Owner bootstrapping is manual: create the Authentication user, deploy rules,
+  then create admins/{uid} with active=true.
+- The admin document can be read only by its own UID; list and write access are
+  denied, so admin records cannot be enumerated or self-created through the
+  client.
+- Anonymous sign-in can be abused to create documents until App Check, rate
+  limiting, or another abuse control is added.
+
+12. BOOKING, AVAILABILITY, AND PAYMENT REVIEW
+---------------------------------------------
+- Booking flow: select service, date, time, customer details, then payment
+  method.
+- Availability uses a 90-day rolling calendar, salon-local Asia/Kolkata time,
+  weekday schedules, multiple operating periods, slot duration, existing
+  bookings, holidays, blocked dates, blocked time ranges, and reserved minutes.
+- Slot locks are generated per occupied minute and written in the same
+  transaction as the booking by the shipped client.
+- Customers can reschedule or cancel their own upcoming bookings through the
+  phone lookup, subject to the session's visible bookings.
+- The owner can approve or reject online payments, complete or cancel
+  bookings, export CSV, manage services, hours, settings, and calendar blocks,
+  and clear stale locks.
+- Online payment is manual UPI. The app shows a QR image and accepts a payment
+  reference; it does not verify payments automatically and does not integrate a
+  payment gateway.
+- Pay-at-salon bookings are created as confirmed and unpaid.
+- The customer name, phone number, notes, and payment reference are stored in
+  Firestore when Firebase mode is used. This is personal data and needs an
+  appropriate privacy/retention policy before production use.
+
+13. DATA PRIVACY AND PUBLIC ASSETS
+----------------------------------
+No customer booking data, payment proof upload, or production database export
+is present in the repository.
+
+Public image assets reviewed:
+- salon-logo.svg
+- salon-background.svg
+- salon-background-photo.png (1672x941, about 1.7 MB)
+- admin-icon.svg
+- payment-qr-20261014.jpg (848x1205, about 84 KB)
+- owner-upi-qr.jpg (848x1205, byte-identical duplicate of the payment QR)
+
+The payment QR decodes as a UPI payment URI and contains a real payment address.
+The value is deliberately not printed here. It is publicly served from the
+site and is required for the current manual UPI flow, but the owner should
+confirm that publishing it is acceptable. If it is not, replace or remove it
+before promotion.
+
+The background photo and the QR contained no EXIF GPS or camera metadata in the
+programmatic check. The background photo is large and could be converted to a
+compressed JPEG; this was not changed because it is a visual asset and no
+visual approval was available.
+
+owner-upi-qr.jpg and payment-qr-20261014.jpg have identical SHA256 hashes. The
+app references only payment-qr-20261014.jpg through src/lib/brand.ts.
+owner-upi-qr.jpg is an unused duplicate. It was left in place to avoid deleting
+a committed asset without owner confirmation.
+
+14. DOCUMENTATION REVIEW
+------------------------
+README.md was rewritten from the actual implementation. It now documents:
+- Verified customer and owner features.
+- Local demo mode and its limits.
+- Environment variables and Firebase setup.
+- Build, unit test, and emulator rules test commands.
+- Actual test/build/audit results.
+- Security model and known limitations.
+- Deployment commands that have not been run.
+- Public payment asset and license status.
+
+Discrepancies corrected:
+- The old README referenced salon-background.svg and owner-upi-qr.png, while the
+  app actually uses salon-background-photo.png and payment-qr-20261014.jpg.
+- The old README said no sample QR was included, but a real QR is committed.
+- public/images/README.md was updated to list the real active and unused assets.
+
+No screenshots were added. No deployment result or live URL is claimed.
+
+15. CODE AND CONFIGURATION CHANGES APPLIED
+------------------------------------------
+Source:
+- Removed unused React Query provider and imports from src/main.tsx.
+- Removed unused lucide-react imports and the unused time() helper.
+- Kept Trash2 after confirming it is used by the business-hours editor.
+- Removed unused Status and other type imports.
+- Removed the unused @tanstack/react-query dependency.
+- Removed the unused vite-plugin-pwa dev dependency.
+- Updated react-router-dom to 7.18.7.
+- Wired the existing initializeDefaultServices() repository function to an
+  owner-only "Add starter services" button in Firebase mode. Existing services
+  are not replaced.
+- Added an owner "Cancel" action for confirmed bookings.
+- Guarded the starter-services button so it is hidden in local demo mode.
+
+Security/configuration:
+- Customer reschedules are now denied by Firestore rules for holidays, blocked
+  dates, missing services, and inactive services.
+- Added storage.rules to firebase.json.
+- Kept all storage access denied.
+
+Tests:
+- Fixed the rules test helper so missing/inactive service checks actually
+  exercise Firestore rules.
+- Added a reschedule test for blocked dates and inactive services.
+- Preserved the explicit incomplete-lock limitation test.
+
+Documentation:
+- Rewrote README.md.
+- Rewrote public/images/README.md.
+
+No Firestore rule was weakened. No production rule or index was deployed.
+
+16. VERIFICATION AFTER CHANGES
+------------------------------
+- npm test: 12/12 pass.
+- npm run test:rules: 12/12 pass with temporary JDK 21 and the Firestore
+  emulator.
+- npm run build: pass; Vite large-chunk warning remains.
+- firebase.json: parses as valid JSON.
+- git diff --check: no whitespace errors (only CRLF conversion warnings for the
+  rewritten Markdown files).
+- Secret rescan after changes: no matches.
+- GitHub description and topics: verified through the API.
+
+Final release commit message: chore: prepare salon booking project for public
+release
+The commit is pushed to origin/main with a normal fast-forward push; no force.
+
+17. DEPLOYMENT STATUS, REMAINING LIMITATIONS, AND MANUAL ACTIONS
+----------------------------------------------------------------
+Deployment status:
+- No Firebase deployment was performed.
+- No live customer data or production Firebase project was accessed.
+- No hosting URL is claimed.
+- No production data migration exists.
+
+Remaining risks:
+- Incomplete minute-lock enforcement by rules (documented above).
+- Business-hours and blocked-time enforcement is client-side only.
+- No past-date rule enforcement, App Check, CAPTCHA, or booking rate limiting.
+- maxBookingsPerPhone is not enforced.
+- 39 total npm advisories, including 6 on the production dependency path.
+- Main JS bundle is 867.87 kB and exceeds Vite's 500 kB warning threshold.
+- Real UPI QR is publicly served.
+- 1.7 MB background photo and duplicate QR asset remain.
+- No LICENSE file.
+
+Manual actions recommended for the owner:
+1. Decide whether the UPI QR may remain public; replace it if needed.
+2. Decide whether to add a LICENSE. None was added by this audit.
+3. Review the remaining npm advisories and plan tested upgrades.
+4. Add App Check, rate limiting, and a privacy/retention policy before
+   production use.
+5. If strong booking-lock guarantees are required, implement server-side
+   booking/lock validation.
+6. Review the Firestore rules and deploy them only through an explicitly
+   approved process.
+7. Optionally optimize the background image, remove the duplicate QR, and add
+   code splitting.
+
+No secret values, credentials, private keys, or real customer data are included
+in this report.
